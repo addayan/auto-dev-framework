@@ -1,0 +1,5 @@
+{
+  "planner_rate_limited": false,
+  "rate_limit_detected_at": null,
+  "fallback_model": "opencode/minimax-m2.5-free"
+}

@@ -1,0 +1,33 @@
+﻿{
+  "project_id": "shengong",
+  "project_name": "深宫惊鸿",
+  "project_type": "godot_game",
+  "project_root": "C:/rpg/深宫惊鸿系统框架",
+  "engine": "Godot",
+  "language": "GDScript",
+  "task_mode": "safe_review_first",
+  "planner_model_fast": "ollama/qwen2.5-coder:7b",
+  "planner_model_deep": "ollama/qwen2.5-coder:7b",
+  "executor_model": "ollama/qwen2.5-coder:7b",
+  "executor_variant": "",
+  "scan_model": "ollama/qwen2.5-coder:7b",
+  "backup_executor_model": "ollama/qwen2.5-coder:7b",
+  "expert_model": "ollama/qwen2.5-coder:7b",
+  "allow_api_for_auto_tasks": true,
+  "allow_api_for_night_run": false,
+  "allow_auto_modify": true,
+  "allow_big_refactor": false,
+  "allow_delete_files": false,
+  "allow_mass_rename": false,
+  "require_doc_update": true,
+  "doc_files": [
+    "开发文档.md",
+    "项目状态.md",
+    "任务清单.md"
+  ],
+  "protected_paths": [
+    "project.godot",
+    "scripts/autoload/存档管理器.gd",
+    "scripts/autoload/全局状态.gd"
+  ]
+}

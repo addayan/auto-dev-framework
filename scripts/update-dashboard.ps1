@@ -1,0 +1,168 @@
+﻿# ==============================
+# update-dashboard.ps1
+# Update dashboard with smart scheduler status
+# ==============================
+
+param(
+    [string]$Project = "shengong"
+)
+
+$FRAMEWORK_ROOT = "D:\auto"
+$PROJECTS_ROOT = "$FRAMEWORK_ROOT\projects"
+$configPath = "$FRAMEWORK_ROOT\config.json"
+
+$config = Get-Content $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$projectRoot = "$PROJECTS_ROOT\$Project"
+
+$taskPoolDir = "$projectRoot\task_pool"
+$inboxDir = "$projectRoot\inbox"
+$runningDir = "$projectRoot\running"
+$doneDir = "$projectRoot\done"
+$failedDir = "$projectRoot\failed"
+$blockedDir = "$projectRoot\blocked"
+$pausedDir = "$projectRoot\paused"
+$logsDir = "$projectRoot\logs"
+
+$schedulerStatePath = "$projectRoot\scheduler_state.json"
+$modelStatePath = "$projectRoot\model_state.json"
+$dashboardPath = "$projectRoot\dashboard.md"
+
+$taskPoolCount = (Get-ChildItem $taskPoolDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$inboxCount = (Get-ChildItem $inboxDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$runningCount = (Get-ChildItem $runningDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$doneCount = (Get-ChildItem $doneDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$failedCount = (Get-ChildItem $failedDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$blockedCount = (Get-ChildItem $blockedDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$pausedCount = (Get-ChildItem $pausedDir -Filter "*.md" -ErrorAction SilentlyContinue).Count
+$logsCount = (Get-ChildItem $logsDir -Filter "*.log" -ErrorAction SilentlyContinue).Count
+
+$isRateLimited = $false
+$plannerRateLimited = $false
+$circuitBreaker = $false
+
+if (Test-Path $modelStatePath) {
+    $modelState = Get-Content $modelStatePath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction SilentlyContinue
+    if ($null -ne $modelState.planner_rate_limited -and $modelState.planner_rate_limited -eq $true) {
+        $isRateLimited = $true
+        $plannerRateLimited = $true
+    }
+}
+
+if ($config.smart_scheduler.stop_when_failed_exists -and $failedCount -gt 0) {
+    $circuitBreaker = $true
+}
+
+$pauseModify = $false
+$reviewOnly = $false
+
+if ($failedCount -ge 1) {
+    $pauseModify = $true
+}
+if ($failedCount -ge 3) {
+    $reviewOnly = $true
+}
+
+$latestRunLog = Get-ChildItem $logsDir -Filter "run_*.log" -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+
+$latestLogTail = ""
+if ($null -ne $latestRunLog) {
+    $latestLogTail = Get-Content $latestRunLog.FullName -Tail 30 -Encoding UTF8 -ErrorAction SilentlyContinue | Out-String
+}
+
+$suggestion = "Normal"
+if ($circuitBreaker) {
+    $suggestion = "Circuit breaker: handle failed tasks first"
+}
+elseif ($runningCount -gt 0) {
+    $suggestion = "Task running, please wait"
+}
+elseif ($inboxCount -gt 0) {
+    $suggestion = "Start worker to execute tasks"
+}
+elseif ($taskPoolCount -gt 0) {
+    $suggestion = "Run smart-scheduler.ps1 to release tasks"
+}
+else {
+    $suggestion = "No tasks available"
+}
+
+$lightStatus = "gray"
+if ($failedCount -gt 0 -or (Test-Path "$projectRoot\change_check_report.md") -and (Get-Content "$projectRoot\change_check_report.md" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue) -match "Human review required") {
+    $lightStatus = "red"
+}
+elseif ($runningCount -gt 0) {
+    $lightStatus = "yellow"
+}
+elseif ($doneCount -gt 0 -and $failedCount -eq 0) {
+    $lightStatus = "green"
+}
+elseif ($taskPoolCount -eq 0 -and $inboxCount -eq 0) {
+    $lightStatus = "gray"
+}
+
+$dashboard = @"
+# AI AutoDev Framework Dashboard - $Project
+
+Updated: $(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+
+## 1. Smart Status
+
+- Scheduler Mode: $(if ($config.smart_scheduler.enabled) { "Smart" } else { "Manual" })
+- Circuit Breaker: $(if ($circuitBreaker) { "ON" } else { "OFF" })
+- Rate Limited: $(if ($isRateLimited) { "Yes" } else { "No" })
+- Modify Paused: $(if ($pauseModify) { "Yes" } else { "No" })
+- Review Only: $(if ($reviewOnly) { "Yes" } else { "No" })
+
+## 2. Task Counts
+
+| Directory | Count |
+|-----------|-------|
+| task_pool | $taskPoolCount |
+| inbox | $inboxCount |
+| running | $runningCount |
+| done | $doneCount |
+| failed | $failedCount |
+| blocked | $blockedCount |
+| paused | $pausedCount |
+| logs | $logsCount |
+
+## 3. Model Status
+
+| Model | Status |
+|-------|--------|
+| Planner Primary | openai/gpt-5.4-fast |
+| Planner Fallback | opencode/minimax-m2.5-free |
+| Readonly Scan | opencode/ring-2.6-1t-free |
+| Rate Limited | $(if ($isRateLimited) { "Triggered" } else { "Normal" }) |
+
+## 4. Health Status (Traffic Light)
+
+- Light: $lightStatus
+- Failed Tasks: $failedCount
+- Suggested Action: $suggestion
+
+## 5. Report Links
+
+- Task Process: task_process.md
+- Checkpoint: checkpoint.md
+- Change Check: change_check_report.md
+- Milestone Report: milestone_report.md
+- Daily Report: daily_report.md
+
+## 6. Latest Run Log
+
+$latestLogTail
+
+---
+Version: 1.0
+Auto-generated by update-dashboard.ps1
+"@
+
+try {
+    $dashboard | Set-Content -Encoding UTF8 $dashboardPath -ErrorAction SilentlyContinue
+    Write-Host "Dashboard updated: $dashboardPath"
+}
+catch {
+    Write-Host "Dashboard update failed: $_"
+}

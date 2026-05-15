@@ -1,0 +1,15 @@
+﻿{
+    "project":  "shengong",
+    "updated_at":  "2026-05-15 09:07:02",
+    "source":  "inbox",
+    "released":  13,
+    "paused":  0,
+    "blocked":  0,
+    "modify_released":  0,
+    "readonly_released":  8,
+    "doc_released":  5,
+    "failed_count":  13,
+    "running_count":  0,
+    "inbox_count_before":  100,
+    "pool_count_before":  0
+}

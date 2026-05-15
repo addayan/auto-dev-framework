@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "description": "UI编辑器配置示例 - 描述页面结构和可编辑属性",
+  "schema": {
+    "page": {
+      "type": "string",
+      "description": "页面标识，如 dashboard/tasks/task-detail/drafts"
+    },
+    "region": {
+      "type": "string",
+      "description": "区域标识，如 topbar/sidebar/stat-cards/task-cards/action-buttons"
+    },
+    "component": {
+      "type": "string",
+      "description": "使用的组件名，如 TaskCard/StatusBadge/StatCard"
+    },
+    "props": {
+      "type": "object",
+      "description": "组件属性，如 title/text/color/icon"
+    },
+    "layout": {
+      "type": "object",
+      "description": "布局属性",
+      "properties": {
+        "columns": { "type": "number", "description": "栅格列数" },
+        "gap": { "type": "number", "description": "间距 px" },
+        "direction": { "type": "string", "enum": ["row", "column"] }
+      }
+    },
+    "style": {
+      "type": "object",
+      "description": "样式覆盖",
+      "properties": {
+        "cardDensity": { "type": "string", "enum": ["compact", "normal", "loose"] },
+        "showIcon": { "type": "boolean" },
+        "fontSize": { "type": "string" }
+      }
+    },
+    "preview_text": {
+      "type": "string",
+      "description": "预览区显示的文字描述"
+    },
+    "change_summary": {
+      "type": "string",
+      "description": "AI 修改说明，记录本次改动"
+    }
+  },
+  "example": {
+    "page": "tasks",
+    "region": "task-cards",
+    "component": "TaskCard",
+    "props": {
+      "title": "示例任务",
+      "status": "待执行",
+      "level": "小改",
+      "priority": "高"
+    },
+    "layout": {
+      "columns": 2,
+      "gap": 12,
+      "direction": "row"
+    },
+    "style": {
+      "cardDensity": "compact",
+      "showIcon": true,
+      "fontSize": "14px"
+    },
+    "preview_text": "任务卡片以两列紧凑布局显示，带状态图标",
+    "change_summary": "将任务卡片从单列改为双列布局"
+  }
+}

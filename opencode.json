@@ -1,0 +1,21 @@
+{
+    "$schema":  "https://opencode.ai/config.json",
+    "model":  "opencode/deepseek-v4-flash-free",
+    "permission":  {
+                       "external_directory":  {
+                                                   "D:/auto/**":  "allow",
+                                                   "D:\\auto\\**":  "allow",
+                                                   "D:/auto/projects/shengong/**":  "allow",
+                                                   "D:\\auto\\projects\\shengong\\**":  "allow",
+                                                   "D:/auto/scripts/**":  "allow",
+                                                   "D:\\auto\\scripts\\**":  "allow"
+                                              },
+                       "read":  "allow",
+                       "edit":  "allow",
+                       "write":  "allow",
+                       "bash":  "allow",
+                       "glob":  "allow",
+                       "grep":  "allow",
+                       "list":  "allow"
+                   }
+}
